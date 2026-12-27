@@ -1,0 +1,4 @@
+module CShims {
+    header "CShims.h"
+    export *
+}

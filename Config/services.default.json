@@ -1,0 +1,107 @@
+{
+  "version": 2,
+  "sampling": {
+    "fastSeconds": 2,
+    "mediumSeconds": 10,
+    "slowSeconds": 60
+  },
+  "network": {
+    "include": ["en*"],
+    "exclude": ["lo0", "awdl0", "llw0", "gif*", "stf*", "anpi*", "ap*", "bridge*"],
+    "tailscaleCIDR": "100.64.0.0/10"
+  },
+  "avoidWindows": {
+    "serviceIDs": ["android-emulator", "tart-mac-v"],
+    "ownerNames": ["scrcpy"]
+  },
+  "services": [
+    {
+      "id": "tailscale",
+      "displayName": "Tailscale",
+      "shortLabel": "TS",
+      "enabled": true,
+      "expected": "always",
+      "verified": true,
+      "match": {
+        "anyOf": [
+          { "executablePathPrefix": "/Applications/Tailscale.app/Contents/MacOS/" },
+          { "executableNameRegex": "^io\\.tailscale\\.ipn\\.macsys\\.network-extension$" }
+        ]
+      },
+      "checks": {
+        "requireTailnetInterface": true,
+        "tcpProbes": []
+      }
+    },
+    {
+      "id": "android-emulator",
+      "displayName": "Android Emulator",
+      "shortLabel": "EMU",
+      "enabled": true,
+      "expected": "always",
+      "verified": true,
+      "launchdLabel": "com.peter.line-emulator",
+      "match": {
+        "anyOf": [
+          { "executablePathRegex": "/emulator/qemu/[^/]+/qemu-system-(aarch64|x86_64)$" }
+        ]
+      }
+    },
+    {
+      "id": "tart-mac-v",
+      "displayName": "Tart Mac-V",
+      "shortLabel": "VM",
+      "enabled": true,
+      "expected": "always",
+      "verified": true,
+      "launchdLabel": "com.peter.tart-mac-v",
+      "match": {
+        "anyOf": [
+          { "executablePathRegex": "/tart\\.app/Contents/MacOS/tart$" }
+        ]
+      }
+    },
+    {
+      "id": "livedub",
+      "displayName": "LiveDub",
+      "shortLabel": "LD",
+      "enabled": true,
+      "expected": "always",
+      "verified": true,
+      "launchdLabel": "com.peter.yt-live-translate",
+      "match": {
+        "anyOf": [
+          { "executablePathRegex": "/YTTranslateServer\\.app/Contents/MacOS/YTTranslateServer$" },
+          { "executableNameRegex": "^YTTranslateServer$" },
+          {
+            "executablePathRegex": "/(Python|python3(\\.[0-9]+)?)$",
+            "argumentsContain": ["server.worker", "yt-live-translate"]
+          },
+          { "executableNameRegex": "(?i)^livedub" },
+          {
+            "executablePathRegex": "/(Python|python3(\\.[0-9]+)?)$",
+            "argumentsRegex": "(?i)livedub"
+          }
+        ]
+      },
+      "checks": {
+        "requireTailnetInterface": false,
+        "tcpProbes": []
+      }
+    },
+    {
+      "id": "line-aidiary",
+      "displayName": "LINE AI Diary",
+      "shortLabel": "AD",
+      "enabled": false,
+      "expected": "scheduled",
+      "verified": false,
+      "launchdLabel": "com.peter.line-aidiary",
+      "match": {
+        "anyOf": [
+          { "argumentsRegex": "(?i)line[-_]?aidiary" }
+        ]
+      }
+    }
+  ]
+}
