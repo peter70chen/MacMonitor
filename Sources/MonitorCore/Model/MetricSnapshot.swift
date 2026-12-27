@@ -102,6 +102,44 @@ public struct DiskReading: Equatable, Sendable {
     }
 }
 
+/// Text and severity shown for the SSD in the compact / expanded views.
+public struct DiskDisplay: Equatable, Sendable {
+    public var compact: String
+    public var expanded: String
+    public var detail: String
+    public var severity: Severity
+
+    public init(compact: String, expanded: String, detail: String, severity: Severity) {
+        self.compact = compact
+        self.expanded = expanded
+        self.detail = detail
+        self.severity = severity
+    }
+}
+
+extension DiskReading {
+    /// Available space shown to the user is the real `statfs` free space
+    /// (`rawAvailableBytes`, same as `df` and consistent with `usedFraction`).
+    /// `importantAvailableBytes` (`volumeAvailableCapacityForImportantUsage`) adds
+    /// purgeable space whose CacheDelete estimate can stay stale after Time Machine
+    /// local snapshots are deleted, which made the panel show ~1.9 TB free while
+    /// only ~1.3 TB was actually free. It is therefore kept for diagnostics only,
+    /// and the detail line does not show a "可清除" amount.
+    public func display(thresholds: Thresholds = .default) -> DiskDisplay {
+        let pct = Int((usedFraction * 100.0).rounded())
+        return DiskDisplay(
+            compact: CompactFormat.diskAvailableDecimal(rawAvailableBytes),
+            expanded: ByteFormatting.diskDecimal(rawAvailableBytes, availableSuffix: true),
+            detail: "共 \(ByteFormatting.diskDecimal(totalBytes)) · 已用 \(pct)%",
+            severity: SeverityTracker.diskSeverity(
+                availableBytes: rawAvailableBytes,
+                totalBytes: totalBytes,
+                thresholds: thresholds
+            )
+        )
+    }
+}
+
 public struct NetworkReading: Equatable, Sendable {
     public var rxBytesPerSec: Double?
     public var txBytesPerSec: Double?

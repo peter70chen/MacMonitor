@@ -303,13 +303,10 @@ public final class SamplingEngine: @unchecked Sendable, SamplingTickSink {
         let swapSev = swapTracker.update(value: swapGB)
         let combinedMemSev = max(memPctSev, max(pressureSev, swapSev))
 
-        let diskSev: Severity = latestDisk.map {
-            SeverityTracker.diskSeverity(
-                availableBytes: $0.importantAvailableBytes,
-                totalBytes: $0.totalBytes,
-                thresholds: config.thresholds
-            )
-        } ?? .unavailable
+        // Real statfs free space (rawAvailableBytes), not the purgeable-inclusive
+        // importantAvailableBytes; see DiskReading.display(thresholds:).
+        let diskDisplay = latestDisk?.display(thresholds: config.thresholds)
+        let diskSev: Severity = diskDisplay?.severity ?? .unavailable
 
         let loadPerCore = sys.load1 / Double(max(1, sys.cpuCoreCount))
         let loadSev = loadTracker.update(value: loadPerCore)
@@ -347,17 +344,9 @@ public final class SamplingEngine: @unchecked Sendable, SamplingTickSink {
             return "App \(app) · Wired \(wired) · 壓縮 \(comp) GB"
         }()
 
-        let diskCompact = latestDisk.map { CompactFormat.diskAvailableDecimal($0.importantAvailableBytes) } ?? "—"
-        let diskExpanded = latestDisk.map { ByteFormatting.diskDecimal($0.importantAvailableBytes, availableSuffix: true) } ?? "—"
-        let diskDetail: String = {
-            guard let d = latestDisk else { return "—" }
-            let pct = Int((d.usedFraction * 100.0).rounded())
-            var text = "共 \(ByteFormatting.diskDecimal(d.totalBytes)) · 已用 \(pct)%"
-            if d.purgeableBytes > 5_000_000_000 {
-                text += " · 可清除 \(ByteFormatting.diskDecimal(d.purgeableBytes))"
-            }
-            return text
-        }()
+        let diskCompact = diskDisplay?.compact ?? "—"
+        let diskExpanded = diskDisplay?.expanded ?? "—"
+        let diskDetail = diskDisplay?.detail ?? "—"
 
         let netCompactDown = latestNetwork?.rxBytesPerSec.map { CompactFormat.rate($0) } ?? "—"
         let netCompactUp = latestNetwork?.txBytesPerSec.map { CompactFormat.rate($0) } ?? "—"
